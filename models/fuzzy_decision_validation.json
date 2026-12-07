@@ -1,0 +1,44 @@
+{
+  "exact_agreement": 0.36798457087753134,
+  "within_one_level": 0.7675988428158148,
+  "peak_recall": 0.15991471215351813,
+  "peak_precision": 0.4934210526315789,
+  "n_hours": 5185,
+  "confusion_matrix": {
+    "Very Low": {
+      "Very Low": 581,
+      "Low": 118,
+      "Normal": 65,
+      "High": 47,
+      "Peak": 7
+    },
+    "Low": {
+      "Very Low": 815,
+      "Low": 739,
+      "Normal": 323,
+      "High": 259,
+      "Peak": 97
+    },
+    "Normal": {
+      "Very Low": 351,
+      "Low": 292,
+      "Normal": 307,
+      "High": 252,
+      "Peak": 133
+    },
+    "High": {
+      "Very Low": 62,
+      "Low": 145,
+      "Normal": 77,
+      "High": 206,
+      "Peak": 157
+    },
+    "Peak": {
+      "Very Low": 2,
+      "Low": 16,
+      "Normal": 21,
+      "High": 38,
+      "Peak": 75
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "distribution": {
+    "Hanya P": {
+      "Very Low": 395,
+      "Low": 2491,
+      "Normal": 1700,
+      "High": 587,
+      "Peak": 12
+    },
+    "P + \u0394P (sistem)": {
+      "Very Low": 818,
+      "Low": 2233,
+      "Normal": 1335,
+      "High": 647,
+      "Peak": 152
+    }
+  },
+  "agreement": 0.4788813886210222
+}

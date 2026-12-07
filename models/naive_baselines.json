@@ -1,0 +1,17 @@
+{
+  "MAE":{
+    "Persistence  P(t+1)=P(t)":0.3729,
+    "Seasonal naive P(t+1)=P(t-23)":0.5018,
+    "Rolling mean 24 jam":0.517
+  },
+  "RMSE":{
+    "Persistence  P(t+1)=P(t)":0.5759,
+    "Seasonal naive P(t+1)=P(t-23)":0.7565,
+    "Rolling mean 24 jam":0.6706
+  },
+  "R2":{
+    "Persistence  P(t+1)=P(t)":0.3619,
+    "Seasonal naive P(t+1)=P(t-23)":-0.1013,
+    "Rolling mean 24 jam":0.1348
+  }
+}

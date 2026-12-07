@@ -1,0 +1,11 @@
+{
+  "complete_rules": 15,
+  "coverage_P": 0.16363636363636377,
+  "coverage_dP": 0.20000000000000018,
+  "violations_P": 289,
+  "steps_P": 2870,
+  "worst_drop_P": -0.9699999999999989,
+  "violations_dP": 110,
+  "steps_dP": 2840,
+  "worst_drop_dP": -1.8299999999999983
+}

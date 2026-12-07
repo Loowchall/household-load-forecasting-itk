@@ -1,38 +1,170 @@
 {
-  "system_type": "Mamdani Fuzzy Inference System (v2)",
-  "num_categories": 5,
-  "categories": ["Very Low", "Low", "Normal", "High", "Peak"],
-  "inputs": [
-    {
-      "name": "P(t+1)",
-      "label": "Prediksi Daya Aktif",
-      "unit": "kW",
-      "universe": [0.0, 7.0],
-      "quantiles_train": [0.261, 0.402, 1.139, 2.030, 2.942]
+    "system_name": "Mamdani Fuzzy Load Decision Support System",
+    "inputs": {
+        "power_kw": {
+            "universe": [
+                0.0,
+                7.0
+            ],
+            "categories": {
+                "Very Low": [
+                    0.0,
+                    0.0,
+                    0.25,
+                    0.45
+                ],
+                "Low": [
+                    0.3,
+                    0.6,
+                    0.95
+                ],
+                "Normal": [
+                    0.8,
+                    1.25,
+                    1.8
+                ],
+                "High": [
+                    1.6,
+                    2.3,
+                    3.2
+                ],
+                "Peak": [
+                    2.8,
+                    3.8,
+                    7.0,
+                    7.0
+                ]
+            }
+        },
+        "delta_kw": {
+            "universe": [
+                -2.0,
+                2.0
+            ],
+            "categories": {
+                "Decreasing": [
+                    -2.0,
+                    -2.0,
+                    -0.6,
+                    -0.1
+                ],
+                "Steady": [
+                    -0.25,
+                    0.0,
+                    0.25
+                ],
+                "Increasing": [
+                    0.1,
+                    0.6,
+                    2.0,
+                    2.0
+                ]
+            },
+            "definition": "P_pred(t+1) - P_actual(t)"
+        }
     },
-    {
-      "name": "ΔP",
-      "label": "Laju Perubahan Beban",
-      "unit": "kW",
-      "universe": [-5.0, 5.0],
-      "delta_scale_quantile70": 0.585
-    }
-  ],
-  "output": {
-    "name": "Status Beban Listrik",
-    "range": [0, 100],
-    "defuzzification": "Centroid (Center of Gravity)"
-  },
-  "total_rules": 15,
-  "consistency_check": {
-    "monotonicity_P_violations": 0,
-    "monotonicity_dP_violations": 0,
-    "status": "PASS (Konsisten Sempurna)"
-  },
-  "decision_agreement_pct": {
-    "model_E_exact_match": 37.6,
-    "model_E_within_1_level": 85.7,
-    "naive_exact_match": 34.7,
-    "naive_within_1_level": 72.5
-  }
+    "output": {
+        "demand_status": {
+            "universe": [
+                0.0,
+                100.0
+            ],
+            "categories": {
+                "Very Low": [
+                    0.0,
+                    0.0,
+                    12.0,
+                    25.0
+                ],
+                "Low": [
+                    18.0,
+                    32.0,
+                    48.0
+                ],
+                "Normal": [
+                    40.0,
+                    52.0,
+                    68.0
+                ],
+                "High": [
+                    60.0,
+                    74.0,
+                    88.0
+                ],
+                "Peak": [
+                    80.0,
+                    92.0,
+                    100.0,
+                    100.0
+                ]
+            },
+            "levels": [
+                "Very Low",
+                "Low",
+                "Normal",
+                "High",
+                "Peak"
+            ],
+            "thresholds": [
+                [
+                    20,
+                    "Very Low"
+                ],
+                [
+                    40,
+                    "Low"
+                ],
+                [
+                    62,
+                    "Normal"
+                ],
+                [
+                    80,
+                    "High"
+                ],
+                [
+                    101,
+                    "Peak"
+                ]
+            ],
+            "colors": {
+                "Very Low": "#2ca02c",
+                "Low": "#1f77b4",
+                "Normal": "#ff7f0e",
+                "High": "#d62728",
+                "Peak": "#7f1416"
+            },
+            "recommendations": {
+                "Very Low": "Konsumsi sangat rendah (malam/rumah kosong). Tidak perlu tindakan.",
+                "Low": "Beban dasar (kulkas, perangkat standby). Kondisi aman.",
+                "Normal": "Aktivitas rumah tangga normal. Beban dalam batas wajar.",
+                "High": "Beberapa peralatan besar menyala bersamaan. Pantau dan hindari menambah beban.",
+                "Peak": "Beban puncak. Tunda pemakaian peralatan yang tidak mendesak (mesin cuci, pemanas air, oven)."
+            }
+        }
+    },
+    "inference": {
+        "and": "min",
+        "implication": "min",
+        "aggregation": "max",
+        "defuzzification": "centroid"
+    },
+    "rules_count": 15,
+    "rules": [
+        "IF P is Very Low AND ΔP is Decreasing THEN Status is Very Low",
+        "IF P is Very Low AND ΔP is Steady THEN Status is Very Low",
+        "IF P is Very Low AND ΔP is Increasing THEN Status is Low",
+        "IF P is Low AND ΔP is Decreasing THEN Status is Very Low",
+        "IF P is Low AND ΔP is Steady THEN Status is Low",
+        "IF P is Low AND ΔP is Increasing THEN Status is Normal",
+        "IF P is Normal AND ΔP is Decreasing THEN Status is Low",
+        "IF P is Normal AND ΔP is Steady THEN Status is Normal",
+        "IF P is Normal AND ΔP is Increasing THEN Status is High",
+        "IF P is High AND ΔP is Decreasing THEN Status is Normal",
+        "IF P is High AND ΔP is Steady THEN Status is High",
+        "IF P is High AND ΔP is Increasing THEN Status is Peak",
+        "IF P is Peak AND ΔP is Decreasing THEN Status is High",
+        "IF P is Peak AND ΔP is Steady THEN Status is Peak",
+        "IF P is Peak AND ΔP is Increasing THEN Status is Peak"
+    ]
 }

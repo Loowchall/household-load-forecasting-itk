@@ -1,44 +1,66 @@
 {
-  "best_hyperparameters": {
-    "sequence_length": 31,
-    "lstm_units": 32,
-    "dropout_rate": 0.196,
-    "learning_rate": 0.00360,
-    "batch_size": 32
-  },
-  "gbest_validation_rmse": 0.5658,
-  "convergence_gbest_history": [0.5780, 0.5715, 0.5670, 0.5658, 0.5658, 0.5658],
-  "search_time_seconds": 525.0,
-  "swarm_particles": 8,
-  "iterations": 6,
-  "pso_C": {
-    "target_model": "Model C (All 18 Features)",
-    "seq_len": 17,
-    "units": 56,
-    "dropout": 0.161,
-    "learning_rate": 0.00373,
-    "batch_size": 32,
-    "best_val_rmse": 0.5627,
-    "particles": 8,
+    "best_hyperparameters": {
+        "sequence_length": 21,
+        "lstm_units": 32,
+        "dropout_rate": 0.182,
+        "learning_rate": 0.005011872336272725,
+        "batch_size": 32
+    },
+    "gbest_validation_rmse": 0.5420913357214097,
+    "convergence_gbest_history": [
+        0.556303877574501,
+        0.5518592938345689,
+        0.5518592938345689,
+        0.5461119862437822,
+        0.5461119862437822,
+        0.5420913357214097
+    ],
+    "search_time_seconds": 500.7220470905304,
+    "seed": 7,
+    "swarm_particles": 8,
     "iterations": 6,
-    "search_time_s": 297.6
-  },
-  "pso_D": {
-    "target_model": "Model D (13 GA Selected Features)",
-    "seq_len": 31,
-    "units": 32,
-    "dropout": 0.196,
-    "learning_rate": 0.00360,
-    "batch_size": 32,
-    "best_val_rmse": 0.5658,
-    "particles": 8,
-    "iterations": 6,
-    "search_time_s": 525.0
-  },
-  "final_chosen": "Model D",
-  "optimal_sequence_length": 31,
-  "optimal_units": 32,
-  "optimal_dropout": 0.196,
-  "optimal_learning_rate": 0.00360,
-  "optimal_batch_size": 32
+    "w": 0.7,
+    "c1": 1.5,
+    "c2": 1.5,
+    "seeds": [
+        42,
+        7
+    ],
+    "search_space": {
+        "sequence_length": [
+            12,
+            36
+        ],
+        "lstm_units": [
+            16,
+            64
+        ],
+        "dropout_rate": [
+            0.05,
+            0.35
+        ],
+        "log10_learning_rate": [
+            -3.5,
+            -2.3
+        ],
+        "batch_size": [
+            32,
+            64
+        ]
+    },
+    "features": [
+        "Voltage",
+        "Sub_metering_1",
+        "Sub_metering_2",
+        "Sub_metering_3",
+        "Sub_metering_remainder",
+        "gap_lag_1",
+        "gap_lag_2",
+        "gap_lag_3",
+        "rolling_mean_24h",
+        "hour_sin",
+        "hour_cos",
+        "dayofweek_sin",
+        "is_weekend"
+    ]
 }

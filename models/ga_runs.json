@@ -1,0 +1,466 @@
+{
+  "42": {
+    "seed": 42,
+    "best_chromosome": [
+      0,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1
+    ],
+    "selected_features": [
+      "Voltage",
+      "Sub_metering_1",
+      "Sub_metering_2",
+      "Sub_metering_3",
+      "Sub_metering_remainder",
+      "gap_lag_1",
+      "gap_lag_2",
+      "gap_lag_3",
+      "rolling_mean_24h",
+      "hour_sin",
+      "hour_cos",
+      "dayofweek_sin",
+      "is_weekend"
+    ],
+    "best_fitness": 1.7943297834495424,
+    "best_val_rmse": 0.545673213240942,
+    "convergence_best_fitness": [
+      1.7617981075870237,
+      1.773509644274561,
+      1.773509644274561,
+      1.773509644274561,
+      1.7821398939193078,
+      1.7943297834495424,
+      1.7943297834495424,
+      1.7943297834495424,
+      1.7943297834495424,
+      1.7943297834495424
+    ],
+    "convergence_mean_fitness": [
+      1.6500925142630243,
+      1.700162484091231,
+      1.7527518904192594,
+      1.7445377499433299,
+      1.755071713050822,
+      1.7592516798698223,
+      1.7459612121610852,
+      1.7441667748189926,
+      1.7652263654780878,
+      1.7481163710972794
+    ],
+    "unique_evaluations": 75,
+    "search_time_seconds": 395.7391679286957,
+    "log": [
+      {
+        "generation": 1,
+        "best_fitness": 1.7617981075870237,
+        "mean_fitness": 1.6500925142630243,
+        "best_rmse": 0.5555352465787459,
+        "n_features": 13,
+        "evaluations": 12,
+        "elapsed_s": 61.7
+      },
+      {
+        "generation": 2,
+        "best_fitness": 1.773509644274561,
+        "mean_fitness": 1.700162484091231,
+        "best_rmse": 0.5510494872632326,
+        "n_features": 14,
+        "evaluations": 21,
+        "elapsed_s": 106.9
+      },
+      {
+        "generation": 3,
+        "best_fitness": 1.773509644274561,
+        "mean_fitness": 1.7527518904192594,
+        "best_rmse": 0.5510494872632326,
+        "n_features": 14,
+        "evaluations": 28,
+        "elapsed_s": 142.6
+      },
+      {
+        "generation": 4,
+        "best_fitness": 1.773509644274561,
+        "mean_fitness": 1.7445377499433299,
+        "best_rmse": 0.5510494872632326,
+        "n_features": 14,
+        "evaluations": 33,
+        "elapsed_s": 169.0
+      },
+      {
+        "generation": 5,
+        "best_fitness": 1.7821398939193078,
+        "mean_fitness": 1.755071713050822,
+        "best_rmse": 0.5493273050631249,
+        "n_features": 13,
+        "evaluations": 40,
+        "elapsed_s": 206.5
+      },
+      {
+        "generation": 6,
+        "best_fitness": 1.7943297834495424,
+        "mean_fitness": 1.7592516798698223,
+        "best_rmse": 0.545673213240942,
+        "n_features": 13,
+        "evaluations": 46,
+        "elapsed_s": 238.7
+      },
+      {
+        "generation": 7,
+        "best_fitness": 1.7943297834495424,
+        "mean_fitness": 1.7459612121610852,
+        "best_rmse": 0.545673213240942,
+        "n_features": 13,
+        "evaluations": 55,
+        "elapsed_s": 285.8
+      },
+      {
+        "generation": 8,
+        "best_fitness": 1.7943297834495424,
+        "mean_fitness": 1.7441667748189926,
+        "best_rmse": 0.545673213240942,
+        "n_features": 13,
+        "evaluations": 63,
+        "elapsed_s": 330.0
+      },
+      {
+        "generation": 9,
+        "best_fitness": 1.7943297834495424,
+        "mean_fitness": 1.7652263654780878,
+        "best_rmse": 0.545673213240942,
+        "n_features": 13,
+        "evaluations": 68,
+        "elapsed_s": 357.2
+      },
+      {
+        "generation": 10,
+        "best_fitness": 1.7943297834495424,
+        "mean_fitness": 1.7481163710972794,
+        "best_rmse": 0.545673213240942,
+        "n_features": 13,
+        "evaluations": 75,
+        "elapsed_s": 395.7
+      }
+    ]
+  },
+  "7": {
+    "seed": 7,
+    "best_chromosome": [
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      1,
+      1,
+      0,
+      1
+    ],
+    "selected_features": [
+      "Voltage",
+      "Global_intensity",
+      "Sub_metering_2",
+      "Sub_metering_3",
+      "Sub_metering_remainder",
+      "gap_lag_2",
+      "gap_lag_24",
+      "hour_sin",
+      "hour_cos",
+      "dayofweek_sin",
+      "is_weekend"
+    ],
+    "best_fitness": 1.7808177186083618,
+    "best_val_rmse": 0.5515100649224433,
+    "convergence_best_fitness": [
+      1.7687825339193435,
+      1.7808177186083618,
+      1.7808177186083618,
+      1.7808177186083618,
+      1.7808177186083618,
+      1.7808177186083618,
+      1.7808177186083618,
+      1.7808177186083618,
+      1.7808177186083618,
+      1.7808177186083618
+    ],
+    "convergence_mean_fitness": [
+      1.6722452068713827,
+      1.735931226762798,
+      1.7515301534309058,
+      1.7645057029466535,
+      1.7440370172149988,
+      1.7561552566074556,
+      1.7523004878704846,
+      1.7516493247537932,
+      1.7622892213775625,
+      1.7540279856662002
+    ],
+    "unique_evaluations": 66,
+    "search_time_seconds": 376.87593030929565,
+    "log": [
+      {
+        "generation": 1,
+        "best_fitness": 1.7687825339193435,
+        "mean_fitness": 1.6722452068713827,
+        "best_rmse": 0.5542901729620208,
+        "n_features": 12,
+        "evaluations": 12,
+        "elapsed_s": 67.0
+      },
+      {
+        "generation": 2,
+        "best_fitness": 1.7808177186083618,
+        "mean_fitness": 1.735931226762798,
+        "best_rmse": 0.5515100649224433,
+        "n_features": 11,
+        "evaluations": 20,
+        "elapsed_s": 112.7
+      },
+      {
+        "generation": 3,
+        "best_fitness": 1.7808177186083618,
+        "mean_fitness": 1.7515301534309058,
+        "best_rmse": 0.5515100649224433,
+        "n_features": 11,
+        "evaluations": 29,
+        "elapsed_s": 164.1
+      },
+      {
+        "generation": 4,
+        "best_fitness": 1.7808177186083618,
+        "mean_fitness": 1.7645057029466535,
+        "best_rmse": 0.5515100649224433,
+        "n_features": 11,
+        "evaluations": 35,
+        "elapsed_s": 197.2
+      },
+      {
+        "generation": 5,
+        "best_fitness": 1.7808177186083618,
+        "mean_fitness": 1.7440370172149988,
+        "best_rmse": 0.5515100649224433,
+        "n_features": 11,
+        "evaluations": 42,
+        "elapsed_s": 236.8
+      },
+      {
+        "generation": 6,
+        "best_fitness": 1.7808177186083618,
+        "mean_fitness": 1.7561552566074556,
+        "best_rmse": 0.5515100649224433,
+        "n_features": 11,
+        "evaluations": 48,
+        "elapsed_s": 270.5
+      },
+      {
+        "generation": 7,
+        "best_fitness": 1.7808177186083618,
+        "mean_fitness": 1.7523004878704846,
+        "best_rmse": 0.5515100649224433,
+        "n_features": 11,
+        "evaluations": 52,
+        "elapsed_s": 294.0
+      },
+      {
+        "generation": 8,
+        "best_fitness": 1.7808177186083618,
+        "mean_fitness": 1.7516493247537932,
+        "best_rmse": 0.5515100649224433,
+        "n_features": 11,
+        "evaluations": 57,
+        "elapsed_s": 323.2
+      },
+      {
+        "generation": 9,
+        "best_fitness": 1.7808177186083618,
+        "mean_fitness": 1.7622892213775625,
+        "best_rmse": 0.5515100649224433,
+        "n_features": 11,
+        "evaluations": 62,
+        "elapsed_s": 352.1
+      },
+      {
+        "generation": 10,
+        "best_fitness": 1.7808177186083618,
+        "mean_fitness": 1.7540279856662002,
+        "best_rmse": 0.5515100649224433,
+        "n_features": 11,
+        "evaluations": 66,
+        "elapsed_s": 376.9
+      }
+    ]
+  },
+  "2026": {
+    "seed": 2026,
+    "best_chromosome": [
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      1
+    ],
+    "selected_features": [
+      "Sub_metering_1",
+      "Sub_metering_2",
+      "Sub_metering_3",
+      "Sub_metering_remainder",
+      "gap_lag_3",
+      "hour_cos",
+      "dayofweek_cos",
+      "is_weekend"
+    ],
+    "best_fitness": 1.7731947530141392,
+    "best_val_rmse": 0.556558459200908,
+    "convergence_best_fitness": [
+      1.7324996942237392,
+      1.73688373987469,
+      1.7515350098396067,
+      1.7626723813566199,
+      1.7626723813566199,
+      1.768208890866427,
+      1.769668819870828,
+      1.769668819870828,
+      1.7716663707683205,
+      1.7731947530141392
+    ],
+    "convergence_mean_fitness": [
+      1.622386363209275,
+      1.7037065208327364,
+      1.7236395509631623,
+      1.7055682037808368,
+      1.718330444521315,
+      1.7358171635780641,
+      1.7484094689567327,
+      1.736036514416486,
+      1.7557814171652497,
+      1.742517464919622
+    ],
+    "unique_evaluations": 85,
+    "search_time_seconds": 520.1768958568573,
+    "log": [
+      {
+        "generation": 1,
+        "best_fitness": 1.7324996942237392,
+        "mean_fitness": 1.622386363209275,
+        "best_rmse": 0.566609546551111,
+        "n_features": 11,
+        "evaluations": 12,
+        "elapsed_s": 70.5
+      },
+      {
+        "generation": 2,
+        "best_fitness": 1.73688373987469,
+        "mean_fitness": 1.7037065208327364,
+        "best_rmse": 0.5670909983976562,
+        "n_features": 9,
+        "evaluations": 21,
+        "elapsed_s": 125.0
+      },
+      {
+        "generation": 3,
+        "best_fitness": 1.7515350098396067,
+        "mean_fitness": 1.7236395509631623,
+        "best_rmse": 0.5596406037522397,
+        "n_features": 12,
+        "evaluations": 29,
+        "elapsed_s": 172.6
+      },
+      {
+        "generation": 4,
+        "best_fitness": 1.7626723813566199,
+        "mean_fitness": 1.7055682037808368,
+        "best_rmse": 0.5607605293678093,
+        "n_features": 7,
+        "evaluations": 37,
+        "elapsed_s": 221.2
+      },
+      {
+        "generation": 5,
+        "best_fitness": 1.7626723813566199,
+        "mean_fitness": 1.718330444521315,
+        "best_rmse": 0.5607605293678093,
+        "n_features": 7,
+        "evaluations": 47,
+        "elapsed_s": 282.4
+      },
+      {
+        "generation": 6,
+        "best_fitness": 1.768208890866427,
+        "mean_fitness": 1.7358171635780641,
+        "best_rmse": 0.5581072197588898,
+        "n_features": 8,
+        "evaluations": 56,
+        "elapsed_s": 338.6
+      },
+      {
+        "generation": 7,
+        "best_fitness": 1.769668819870828,
+        "mean_fitness": 1.7484094689567327,
+        "best_rmse": 0.557652829662688,
+        "n_features": 8,
+        "evaluations": 65,
+        "elapsed_s": 394.3
+      },
+      {
+        "generation": 8,
+        "best_fitness": 1.769668819870828,
+        "mean_fitness": 1.736036514416486,
+        "best_rmse": 0.557652829662688,
+        "n_features": 8,
+        "evaluations": 72,
+        "elapsed_s": 438.3
+      },
+      {
+        "generation": 9,
+        "best_fitness": 1.7716663707683205,
+        "mean_fitness": 1.7557814171652497,
+        "best_rmse": 0.5570323068780817,
+        "n_features": 8,
+        "evaluations": 77,
+        "elapsed_s": 469.2
+      },
+      {
+        "generation": 10,
+        "best_fitness": 1.7731947530141392,
+        "mean_fitness": 1.742517464919622,
+        "best_rmse": 0.556558459200908,
+        "n_features": 8,
+        "evaluations": 85,
+        "elapsed_s": 520.2
+      }
+    ]
+  }
+}

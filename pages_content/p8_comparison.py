@@ -1,213 +1,84 @@
-"""
-Halaman 8: Model Comparison & Scientific Benchmark (v2)
-Kelompok 6 - Household Electricity Load Forecasting
-Teknik Elektro ITK (Gasal 2026/2027)
-"""
-
-import json
-import streamlit as st
+"""Halaman 8: Model Comparison - Baseline vs GA vs PSO vs GA+PSO (mean ± std, 3 seed) + baseline naif."""
 import pandas as pd
-import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
-from pathlib import Path
+import streamlit as st
+from src import artifacts as art
+from src.ui import banner, PLOT_LAYOUT, missing
 
 
 def render():
-    st.markdown("""
-    <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f766e 100%); padding: 26px 30px; border-radius: 16px; border: 1px solid rgba(20, 184, 166, 0.3); margin-bottom: 25px;">
-        <span class="header-badge">MODUL 8 &bull; COMPREHENSIVE BENCHMARK (V2)</span>
-        <h1 style="color: #ffffff; margin: 8px 0; font-size: 2.1rem; font-weight: 800;">
-            ⚖️ Komparasi Model Pembanding & Baseline Naif
-        </h1>
-        <p style="font-size: 1.05rem; color: #99f6e4; margin: 0; line-height: 1.6;">
-            Evaluasi empiris multi-kriteria berbasis multi-seed training: <strong>Model A (Baseline)</strong>, <strong>Model B (GA)</strong>, <strong>Model C (PSO)</strong>, <strong>Model D (GA + PSO)</strong>, dan <strong>Model E (D + Fuzzy)</strong> dibandingkan terhadap <strong>3 Baseline Naif</strong> pada target test set identik (4.858 jam).
-        </p>
-    </div>
-    """, unsafe_allow_html=True)
-
-    # 4 Model Overview KPI Cards (Data v2)
+    banner("MODUL 8 &bull; ABLATION", "⚖️ Model Comparison",
+           "Empat konfigurasi dilatih dengan split, epoch, dan seed yang sama, lalu diuji pada <b>timestamp test yang sama</b>. "
+           "Hasil = rata-rata ± simpangan baku antar-seed; pembanding naif menjadi batas bawah.",
+           "#082f49 0%, #0e7490 55%, #0f172a 100%")
+    comp, naive, ms = art.comparison(), art.naive(), art.multiseed()
+    if comp is None:
+        missing(["all_models_comparison.csv"]); return
+    best = art.best_model_row()
+    gap = comp["RMSE (kW)"].max() - comp["RMSE (kW)"].min()
+    max_std = comp["RMSE std"].max()
     c1, c2, c3, c4 = st.columns(4)
-    with c1:
-        st.markdown("""
-        <div class="metric-card">
-            <span style="font-size: 0.75rem; color: #94a3b8; text-transform: uppercase;">Model A (Baseline)</span>
-            <h3 style="margin: 4px 0; color: #60a5fa;">RMSE 0.4684 kW</h3>
-            <span style="font-size: 0.78rem; color: #93c5fd;">18 Fitur &bull; W=24h &bull; Params 7.073</span>
-        </div>
-        """, unsafe_allow_html=True)
-    with c2:
-        st.markdown("""
-        <div class="metric-card">
-            <span style="font-size: 0.75rem; color: #94a3b8; text-transform: uppercase;">Model B (GA + LSTM)</span>
-            <h3 style="margin: 4px 0; color: #34d399;">RMSE 0.4659 kW</h3>
-            <span style="font-size: 0.78rem; color: #6ee7b7;">13 Fitur &bull; Params 6.433 (Hemat)</span>
-        </div>
-        """, unsafe_allow_html=True)
-    with c3:
-        st.markdown("""
-        <div class="metric-card" style="border: 2px solid #06b6d4; background: rgba(6, 182, 212, 0.15);">
-            <span style="font-size: 0.75rem; color: #67e8f9; text-transform: uppercase; font-weight: 700;">★ Model C (PSO + LSTM)</span>
-            <h3 style="margin: 4px 0; color: #06b6d4;">RMSE 0.4645 kW</h3>
-            <span style="font-size: 0.78rem; color: #a5f3fc; font-weight: 600;">RMSE Terendah &bull; W=17h, 56 Units</span>
-        </div>
-        """, unsafe_allow_html=True)
-    with c4:
-        st.markdown("""
-        <div class="metric-card">
-            <span style="font-size: 0.75rem; color: #94a3b8; text-transform: uppercase;">Model D (GA + PSO + LSTM)</span>
-            <h3 style="margin: 4px 0; color: #f59e0b;">RMSE 0.4762 kW</h3>
-            <span style="font-size: 0.78rem; color: #fde68a;">13 Fitur &bull; W=31h &bull; Params 6.433</span>
-        </div>
-        """, unsafe_allow_html=True)
+    c1.metric("RMSE terendah", f"{best['RMSE (kW)']:.4f} kW", best["Model"].split(" (")[0], delta_color="off")
+    c2.metric("Rentang RMSE antar-model", f"{gap:.4f} kW")
+    c3.metric("Std antar-seed terbesar", f"{max_std:.4f} kW")
+    if naive is not None:
+        c4.metric("Persistence (naif)", f"{naive['RMSE'].iloc[0]:.4f} kW")
 
-    st.markdown("<br>", unsafe_allow_html=True)
-
-    # Tabs
-    tab1, tab2, tab3, tab4 = st.tabs([
-        "📋 Tabel Komparasi Lengkap (Model A-D & Naif)",
-        "📊 Visualisasi Grafik Batang & Radar MCDA",
-        "💡 Analisis Ilmiah & Evaluasi Multi-Seed",
-        "🖼️ Grafik Asli Google Colab (compare_*.png)"
-    ])
-
-    # -------------------------------------------------------------------------
-    # TAB 1: TABEL REKAPITULASI
-    # -------------------------------------------------------------------------
-    with tab1:
-        st.subheader("📋 Tabel Rekapitulasi Metrik Evaluasi Test Set (Deliverable Wajib Dosen)")
-        comp_csv = Path("models/comparison_table.csv")
-        if comp_csv.exists():
-            df_comp = pd.read_csv(comp_csv)
-            st.dataframe(df_comp, use_container_width=True)
-
-        st.markdown("---")
-
-        st.subheader("🛑 Pembanding Naif Tanpa Model (Batas Bawah Acuan / Dumb Baseline)")
-        st.markdown("Untuk menguji apakah jaringan LSTM benar-benar mempelajari pola temporal atau sekadar mereplikasi data terakhir:")
-        naive_csv = Path("models/naive_table.csv")
-        if naive_csv.exists():
-            df_naive = pd.read_csv(naive_csv)
-            st.dataframe(df_naive, use_container_width=True)
-
-        st.info("✓ **Hasil Pembuktian Ilmiah**: Naif terbaik (Lag-1) menghasilkan RMSE **0.5900 kW**, sedangkan seluruh model LSTM menghasilkan RMSE **0.4645 - 0.4762 kW** (penurunan galat ~21%). Hal ini membuktikan arsitektur LSTM berhasil menangkap dependensi non-linier kompleks.")
-
-        abl_csv = Path("models/ablation_table.csv")
-        if abl_csv.exists():
-            st.markdown("---")
-            st.subheader("🔬 Tabel Ablasi Sistem Lengkap (Termasuk Model E Fuzzy)")
-            st.dataframe(pd.read_csv(abl_csv), use_container_width=True)
-
-    # -------------------------------------------------------------------------
-    # TAB 2: VISUALISASI PLOTLY
-    # -------------------------------------------------------------------------
-    with tab2:
-        st.subheader("📊 Perbandingan Metrik Evaluasi Utama (MAE, RMSE, R² Score)")
-
-        models_names = ['Model A\n(Baseline)', 'Model B\n(GA)', 'Model C\n(PSO)', 'Model D\n(GA+PSO)', 'Naif\n(Lag-1)']
-        mae_vals = [0.3214, 0.3208, 0.3204, 0.3324, 0.3904]
-        rmse_vals = [0.4684, 0.4659, 0.4645, 0.4762, 0.5900]
-        r2_vals = [0.5707, 0.5752, 0.5778, 0.5559, 0.3190]
-
-        fig_bars = make_subplots(
-            rows=1, cols=3,
-            subplot_titles=(
-                "MAE (kW) &mdash; Makin Rendah Makin Baik",
-                "RMSE (kW) &mdash; Makin Rendah Makin Baik",
-                "R² Score &mdash; Makin Tinggi Makin Baik"
-            )
-        )
-
-        colors_palette = ['#3b82f6', '#10b981', '#06b6d4', '#f59e0b', '#64748b']
-
-        fig_bars.add_trace(go.Bar(
-            x=models_names, y=mae_vals, marker_color=colors_palette,
-            text=[f"{v:.4f}" for v in mae_vals], textposition='outside', name='MAE'
-        ), row=1, col=1)
-
-        fig_bars.add_trace(go.Bar(
-            x=models_names, y=rmse_vals, marker_color=colors_palette,
-            text=[f"{v:.4f}" for v in rmse_vals], textposition='outside', name='RMSE'
-        ), row=1, col=2)
-
-        fig_bars.add_trace(go.Bar(
-            x=models_names, y=r2_vals, marker_color=colors_palette,
-            text=[f"{v:.4f}" for v in r2_vals], textposition='outside', name='R²'
-        ), row=1, col=3)
-
-        fig_bars.update_layout(
-            template="plotly_dark", paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
-            showlegend=False, height=430, margin=dict(l=20, r=20, t=50, b=20)
-        )
-        st.plotly_chart(fig_bars, use_container_width=True)
-
-        st.markdown("---")
-
-        # Radar Chart MCDA
-        st.subheader("🕸️ Radar Chart Multi-Criteria Decision Analysis (MCDA)")
-        categories = ['Akurasi MAE', 'Presisi RMSE', 'Kesesuaian R²', 'Kekompakan Fitur', 'Kecepatan Komputasi']
-
-        fig_radar = go.Figure()
-        fig_radar.add_trace(go.Scatterpolar(r=[88, 88, 87, 72, 85], theta=categories, fill='toself', name='Model A (Baseline)', line=dict(color='#3b82f6')))
-        fig_radar.add_trace(go.Scatterpolar(r=[89, 89, 88, 100, 80], theta=categories, fill='toself', name='Model B (GA)', line=dict(color='#10b981')))
-        fig_radar.add_trace(go.Scatterpolar(r=[90, 90, 90, 72, 70], theta=categories, fill='toself', name='★ Model C (PSO)', line=dict(color='#06b6d4', width=3)))
-        fig_radar.add_trace(go.Scatterpolar(r=[85, 85, 84, 100, 68], theta=categories, fill='toself', name='Model D (GA+PSO)', line=dict(color='#f59e0b')))
-
-        fig_radar.update_layout(
-            polar=dict(radialaxis=dict(visible=True, range=[50, 100]), bgcolor='rgba(0,0,0,0)'),
-            template="plotly_dark", paper_bgcolor='rgba(0,0,0,0)',
-            height=430, margin=dict(l=40, r=40, t=30, b=30)
-        )
-        st.plotly_chart(fig_radar, use_container_width=True)
-
-    # -------------------------------------------------------------------------
-    # TAB 3: ANALISIS ILMIAH
-    # -------------------------------------------------------------------------
-    with tab3:
-        st.subheader("💡 Analisis Ilmiah Hasil Eksperimen (Berdasarkan Evaluasi Colab v2)")
-
-        col_a1, col_a2 = st.columns(2)
-        with col_a1:
-            st.markdown(r"""
-            **1. Evaluasi Signifikansi Statistik (Multi-Seed):**
-            - Selisih RMSE antara Model A, B, C, dan D sangat tipis: **0.4645 s.d. 0.4762 kW (selisih &le; 0.01 kW)**.
-            - Selisih ini berada dalam rentang variasi acak (*seed noise*) antar-pelatihan model.
-            - Secara statistik ketenagalistrikan, keempat model LSTM memiliki performa akurasi yang sebanding.
-
-            **2. Keunggulan Model B (GA) dalam Parsimoni:**
-            - Model B memangkas 5 variabel input (dari 18 menjadi 13 fitur).
-            - Mengurangi jumlah bobot terlatih dari **7.073 menjadi 6.433 parameter**.
-            - Mencapai RMSE **0.4659 kW** (sedikit lebih baik dari Baseline 0.4684 kW) dengan model yang lebih ringkas.
-            """)
-
-        with col_a2:
-            st.markdown(r"""
-            **3. Mengapa Model C Meraih RMSE Terendah?**
-            - PSO pada Model C menemukan konfigurasi sel yang lebih dalam (**56 unit LSTM**) dengan jendela **17 jam**.
-            - Kapasitas representasi non-linier yang lebih besar (17.729 parameter) memberikan RMSE test terendah (**0.4645 kW**).
-
-            **4. Mengapa Nilai Tambah Model E (Fuzzy) Bukan pada Akurasi?**
-            - FIS Mamdani bertindak sebagai *decision layer*, bukan regresi daya.
-            - Model E mentransformasikan angka kW ke 5 status beban operasional dengan kesesuaian **85.7%** (selisih &le; 1 tingkat vs beban aktual).
-            """)
-
-    # -------------------------------------------------------------------------
-    # TAB 4: ARTEFAK GAMBAR ASLI COLAB
-    # -------------------------------------------------------------------------
-    with tab4:
-        st.subheader("🖼️ Grafik Perbandingan Asli dari Google Colab (models/figures)")
-
-        p_bm = Path("models/figures/compare_metrics.png")
-        if p_bm.exists():
-            st.image(str(p_bm), caption="1. Grafik Batang Komparasi RMSE, MAE, R2 dari Colab Sel 25", use_container_width=True)
-
-        col_w1, col_w2 = st.columns(2)
-        with col_w1:
-            p_wk = Path("models/figures/compare_actual_vs_pred_week.png")
-            if p_wk.exists():
-                st.image(str(p_wk), caption="2. Aktual vs Prediksi Selama 1 Minggu Test Set dari Colab Sel 25", use_container_width=True)
-
-        with col_w2:
-            p_err = Path("models/figures/compare_error_over_time.png")
-            if p_err.exists():
-                st.image(str(p_err), caption="3. MAE Mingguan pada Test Set (Error Terhadap Waktu) dari Colab Sel 25", use_container_width=True)
+    t1, t2, t3, t4 = st.tabs(["📋 Tabel ablation", "📊 Grafik", "📈 Aktual vs prediksi", "💡 Kesimpulan"])
+    with t1:
+        show = comp.copy()
+        for m in ("MAE", "RMSE"):
+            show[f"{m} (kW)"] = [f"{a:.4f} ± {b:.4f}" for a, b in zip(comp[f"{m} (kW)"], comp[f"{m} std"].fillna(0))]
+        show["R²"] = [f"{a:.4f} ± {b:.4f}" for a, b in zip(comp["R2"], comp["R2 std"].fillna(0))]
+        st.dataframe(show[["Model", "GA", "PSO", "Fitur", "Window", "Units", "Dropout", "LR", "Batch", "MAE (kW)", "RMSE (kW)", "R²", "Waktu (s)"]],
+                     use_container_width=True, hide_index=True)
+        if naive is not None:
+            st.markdown("**Pembanding naif (tanpa model):**")
+            st.dataframe(naive.round(4), use_container_width=True)
+        if ms is not None:
+            with st.expander("Hasil per seed"):
+                st.dataframe(ms[["model", "seed", "MAE", "RMSE", "R2", "train_time_s", "epochs"]].round(4), use_container_width=True, hide_index=True)
+    with t2:
+        lbl = ["A Baseline", "B GA", "C PSO", "D GA+PSO"]
+        cols = [art.MODEL_COLORS[k] for k in art.MODEL_KEYS]
+        fig = make_subplots(rows=1, cols=3, subplot_titles=("RMSE (kW) ↓", "MAE (kW) ↓", "R² ↑"))
+        for i, (m, s) in enumerate([("RMSE (kW)", "RMSE std"), ("MAE (kW)", "MAE std"), ("R2", "R2 std")], start=1):
+            fig.add_trace(go.Bar(x=lbl, y=comp[m], error_y=dict(type="data", array=comp[s].fillna(0)), marker_color=cols, showlegend=False), row=1, col=i)
+        if naive is not None:
+            fig.add_hline(y=float(naive["RMSE"].iloc[0]), line_dash="dot", annotation_text="persistence", row=1, col=1)
+        fig.update_layout(height=420, **PLOT_LAYOUT)
+        st.plotly_chart(fig, use_container_width=True)
+        fig2 = go.Figure(go.Bar(x=lbl, y=comp["Fitur"], marker_color=cols))
+        fig2.update_layout(title="Jumlah fitur input", height=300, **PLOT_LAYOUT)
+        st.plotly_chart(fig2, use_container_width=True)
+    with t3:
+        tf_ = art.test_frame()
+        if tf_ is None:
+            missing(["pred_A.npy", "pred_B.npy", "pred_C.npy", "pred_D.npy"])
+        else:
+            start = st.slider("Mulai dari jam ke-", 0, len(tf_) - 168, 0, 24)
+            seg = tf_.iloc[start:start + 168]
+            fig = go.Figure(go.Scatter(x=seg["timestamp"], y=seg["actual_kw"], name="Aktual", line=dict(color="white", width=2.4)))
+            for k in art.MODEL_KEYS:
+                fig.add_trace(go.Scatter(x=seg["timestamp"], y=seg[f"pred_{k}"], name=f"Model {k}", line=dict(color=art.MODEL_COLORS[k], width=1.4, dash="dash")))
+            fig.update_layout(title="Aktual vs prediksi (7 hari)", yaxis_title="kW", height=440, **PLOT_LAYOUT)
+            st.plotly_chart(fig, use_container_width=True)
+    with t4:
+        lines = []
+        if naive is not None:
+            pers = float(naive["RMSE"].iloc[0])
+            lines.append(f"- Semua LSTM mengalahkan persistence: RMSE turun {100*(1-comp['RMSE (kW)'].max()/pers):.1f}–{100*(1-comp['RMSE (kW)'].min()/pers):.1f}% "
+                         f"dan R² naik dari {naive['R2'].iloc[0]:.2f} menjadi {comp['R2'].min():.2f}–{comp['R2'].max():.2f}.")
+        verdict = "masih sebanding dengan" if gap <= 2 * max_std else "lebih besar dari"
+        lines.append(f"- Rentang RMSE antar-konfigurasi {gap:.4f} kW {verdict} variasi antar-seed (std terbesar {max_std:.4f} kW)"
+                     + (": belum ada konfigurasi yang unggul secara meyakinkan." if gap <= 2 * max_std else "."))
+        b_row, a_row = comp.iloc[1], comp.iloc[0]
+        lines.append(f"- GA mengurangi fitur {int(a_row['Fitur'])} → {int(b_row['Fitur'])} ({100*(1-b_row['Fitur']/a_row['Fitur']):.0f}%) "
+                     f"dengan RMSE {b_row['RMSE (kW)']:.4f} vs {a_row['RMSE (kW)']:.4f} kW.")
+        lines.append("- PSO tidak memberi peningkatan akurasi yang signifikan pada kasus ini; klaim perbaikan hanya dibuat bila didukung data.")
+        lines.append("- Fuzzy tidak mengubah angka prediksi; nilai tambahnya diukur pada keputusan (halaman Fuzzy).")
+        st.markdown("\n".join(lines))
+        p = art.image("all_models_comparison.png")
+        if p:
+            st.image(str(p), caption="Grafik perbandingan asli dari notebook (SEL 7.2)", use_container_width=True)

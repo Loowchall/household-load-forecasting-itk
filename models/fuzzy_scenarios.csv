@@ -1,0 +1,13 @@
+Skenario,P (kW),ΔP (kW),Skor,Status,Rule aktif terkuat
+Malam / rumah kosong,0.18,-0.05,10.1,Very Low,IF P is Very Low AND ΔP is Steady THEN Status is Very Low
+Pagi / beban dasar,0.55,0.05,32.69,Low,IF P is Low AND ΔP is Steady THEN Status is Low
+Siang / aktivitas normal,1.35,0.1,53.49,Normal,IF P is Normal AND ΔP is Steady THEN Status is Normal
+Sore / lonjakan memasak & AC,2.65,0.85,91.72,Peak,IF P is High AND ΔP is Increasing THEN Status is Peak
+Malam puncak,4.8,0.3,91.17,Peak,IF P is Peak AND ΔP is Increasing THEN Status is Peak
+Ramp down pasca puncak,3.1,-1.2,68.45,High,IF P is Peak AND ΔP is Decreasing THEN Status is High
+"EKSTREM P=0, ΔP=-2",0.0,-2.0,9.6,Very Low,IF P is Very Low AND ΔP is Decreasing THEN Status is Very Low
+"EKSTREM P=0, ΔP=+2",0.0,2.0,32.67,Low,IF P is Very Low AND ΔP is Increasing THEN Status is Low
+"EKSTREM P=7, ΔP=-2",7.0,-2.0,74.0,High,IF P is Peak AND ΔP is Decreasing THEN Status is High
+"EKSTREM P=7, ΔP=+2",7.0,2.0,92.6,Peak,IF P is Peak AND ΔP is Increasing THEN Status is Peak
+"DI LUAR SEMESTA P=9, ΔP=+3",9.0,3.0,92.6,Peak,IF P is Peak AND ΔP is Increasing THEN Status is Peak
+"DI LUAR SEMESTA P=-1, ΔP=0",-1.0,0.0,9.6,Very Low,IF P is Very Low AND ΔP is Steady THEN Status is Very Low

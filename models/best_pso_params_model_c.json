@@ -1,0 +1,71 @@
+{
+    "best_hyperparameters": {
+        "sequence_length": 24,
+        "lstm_units": 32,
+        "dropout_rate": 0.146,
+        "learning_rate": 0.0018454576762063852,
+        "batch_size": 32
+    },
+    "gbest_validation_rmse": 0.5499067168941871,
+    "convergence_gbest_history": [
+        0.566475350765844,
+        0.5574200247191144,
+        0.5574200247191144,
+        0.5574200247191144,
+        0.5548848332791368,
+        0.5499067168941871
+    ],
+    "search_time_seconds": 422.5120885372162,
+    "seed": 42,
+    "swarm_particles": 8,
+    "iterations": 6,
+    "w": 0.7,
+    "c1": 1.5,
+    "c2": 1.5,
+    "seeds": [
+        42,
+        7
+    ],
+    "search_space": {
+        "sequence_length": [
+            12,
+            36
+        ],
+        "lstm_units": [
+            16,
+            64
+        ],
+        "dropout_rate": [
+            0.05,
+            0.35
+        ],
+        "log10_learning_rate": [
+            -3.5,
+            -2.3
+        ],
+        "batch_size": [
+            32,
+            64
+        ]
+    },
+    "features": [
+        "Global_active_power",
+        "Global_reactive_power",
+        "Voltage",
+        "Global_intensity",
+        "Sub_metering_1",
+        "Sub_metering_2",
+        "Sub_metering_3",
+        "Sub_metering_remainder",
+        "gap_lag_1",
+        "gap_lag_2",
+        "gap_lag_3",
+        "gap_lag_24",
+        "rolling_mean_24h",
+        "hour_sin",
+        "hour_cos",
+        "dayofweek_sin",
+        "dayofweek_cos",
+        "is_weekend"
+    ]
+}

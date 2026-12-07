@@ -1,0 +1,161 @@
+{
+  "dataset": {
+    "raw_rows": 2075259,
+    "hourly_rows": 34565,
+    "train": 24195,
+    "val": 5185,
+    "test": 5185
+  },
+  "ga": {
+    "seeds": [
+      42,
+      7,
+      2026
+    ],
+    "selected_features": [
+      "Voltage",
+      "Sub_metering_1",
+      "Sub_metering_2",
+      "Sub_metering_3",
+      "Sub_metering_remainder",
+      "gap_lag_1",
+      "gap_lag_2",
+      "gap_lag_3",
+      "rolling_mean_24h",
+      "hour_sin",
+      "hour_cos",
+      "dayofweek_sin",
+      "is_weekend"
+    ],
+    "n_selected": 13,
+    "best_fitness_mean": 1.782780751690681,
+    "best_fitness_std": 0.008739279224210089
+  },
+  "pso": {
+    "seeds": [
+      42,
+      7
+    ],
+    "best_C": {
+      "sequence_length": 24,
+      "lstm_units": 32,
+      "dropout_rate": 0.146,
+      "learning_rate": 0.0018454576762063852,
+      "batch_size": 32
+    },
+    "best_D": {
+      "sequence_length": 21,
+      "lstm_units": 32,
+      "dropout_rate": 0.182,
+      "learning_rate": 0.005011872336272725,
+      "batch_size": 32
+    }
+  },
+  "comparison": [
+    {
+      "Model": "Model A (Baseline LSTM)",
+      "GA": "✗",
+      "PSO": "✗",
+      "Fitur": 18,
+      "Window": "24h",
+      "Units": 32,
+      "Dropout": 0.1,
+      "LR": 0.001,
+      "Batch": 32,
+      "MAE (kW)": 0.3174,
+      "MAE std": 0.006,
+      "RMSE (kW)": 0.4605,
+      "RMSE std": 0.002,
+      "R2": 0.5919,
+      "R2 std": 0.0036,
+      "Waktu (s)": 112.2098
+    },
+    {
+      "Model": "Model B (GA + LSTM)",
+      "GA": "✓",
+      "PSO": "✗",
+      "Fitur": 13,
+      "Window": "24h",
+      "Units": 32,
+      "Dropout": 0.1,
+      "LR": 0.001,
+      "Batch": 32,
+      "MAE (kW)": 0.3207,
+      "MAE std": 0.0124,
+      "RMSE (kW)": 0.4627,
+      "RMSE std": 0.0055,
+      "R2": 0.588,
+      "R2 std": 0.0098,
+      "Waktu (s)": 107.9873
+    },
+    {
+      "Model": "Model C (PSO + LSTM)",
+      "GA": "✗",
+      "PSO": "✓",
+      "Fitur": 18,
+      "Window": "24h",
+      "Units": 32,
+      "Dropout": 0.146,
+      "LR": 0.0018,
+      "Batch": 32,
+      "MAE (kW)": 0.3196,
+      "MAE std": 0.007,
+      "RMSE (kW)": 0.4643,
+      "RMSE std": 0.0005,
+      "R2": 0.5852,
+      "R2 std": 0.0009,
+      "Waktu (s)": 107.2515
+    },
+    {
+      "Model": "Model D (GA + PSO + LSTM)",
+      "GA": "✓",
+      "PSO": "✓",
+      "Fitur": 13,
+      "Window": "21h",
+      "Units": 32,
+      "Dropout": 0.182,
+      "LR": 0.005,
+      "Batch": 32,
+      "MAE (kW)": 0.3213,
+      "MAE std": 0.0054,
+      "RMSE (kW)": 0.4649,
+      "RMSE std": 0.0027,
+      "R2": 0.5841,
+      "R2 std": 0.0048,
+      "Waktu (s)": 79.9124
+    }
+  ],
+  "naive": {
+    "Persistence  P(t+1)=P(t)": {
+      "MAE": 0.3729,
+      "RMSE": 0.5759,
+      "R2": 0.3619
+    },
+    "Seasonal naive P(t+1)=P(t-23)": {
+      "MAE": 0.5018,
+      "RMSE": 0.7565,
+      "R2": -0.1013
+    },
+    "Rolling mean 24 jam": {
+      "MAE": 0.517,
+      "RMSE": 0.6706,
+      "R2": 0.1348
+    }
+  },
+  "fuzzy_decision_validation": {
+    "exact_agreement": 0.36798457087753134,
+    "within_one_level": 0.7675988428158148,
+    "peak_recall": 0.15991471215351813,
+    "peak_precision": 0.4934210526315789,
+    "n_hours": 5185
+  },
+  "fuzzy_ablation_agreement": 0.4788813886210222,
+  "fuzzy_consistency": {
+    "violations_P": 289,
+    "steps_P": 2870,
+    "worst_drop_P": -0.9699999999999989,
+    "violations_dP": 110,
+    "steps_dP": 2840,
+    "worst_drop_dP": -1.8299999999999983
+  }
+}

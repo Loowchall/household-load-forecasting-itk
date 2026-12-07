@@ -1,195 +1,104 @@
 """
-Modul Fuzzy Inference System (Mamdani) untuk Pendukung Keputusan Beban Listrik (v2)
-Kelompok 6 - Household Electricity Load Forecasting
-Mata Kuliah: Kecerdasan Buatan (TE2514031) - Institut Teknologi Kalimantan
-
-Ketentuan Dosen & Update v2:
-- 5 Kategori Status Beban: Very Low, Low, Normal, High, Peak
-- Input 1: Prediksi Daya Aktif P(t+1) dalam kW (Kuantil train: 0.261, 0.402, 1.139, 2.030, 2.942)
-- Input 2: Laju Perubahan Beban ΔP = P(t+1) - P(t) dalam kW (Kuantil-70 |dP|: 0.585 kW)
-- Output: Indeks Status Beban [0..100], defuzzifikasi Centroid
-- 15 Aturan Konsisten (Monoton teruji terhadap P dan ΔP)
+Fuzzy Inference System Mamdani - identik dengan SEL 8.1 notebook TUBES_KB_Kelompok6_v2.ipynb.
+Parameter dibaca dari models/fuzzy_config.json bila ada (nilai default di bawah = nilai notebook).
+Input 1: prediksi daya P(t+1) [kW, 0-7]; Input 2: dP = P(t+1) - P_aktual(t) [kW, -2..2]
+Output: indeks status 0-100 (5 himpunan); AND = min, implikasi min, agregasi max, centroid.
 """
-
+import json
+from pathlib import Path
 import numpy as np
 
+LEVELS = ['Very Low', 'Low', 'Normal', 'High', 'Peak']
+DELTAS = ['Decreasing', 'Steady', 'Increasing']
+DEFAULT_P = {'Very Low': [0.0, 0.0, 0.25, 0.45], 'Low': [0.30, 0.60, 0.95], 'Normal': [0.80, 1.25, 1.80],
+             'High': [1.60, 2.30, 3.20], 'Peak': [2.80, 3.80, 7.00, 7.00]}
+DEFAULT_D = {'Decreasing': [-2.0, -2.0, -0.60, -0.10], 'Steady': [-0.25, 0.0, 0.25], 'Increasing': [0.10, 0.60, 2.0, 2.0]}
+DEFAULT_O = {'Very Low': [0.0, 0.0, 12.0, 25.0], 'Low': [18.0, 32.0, 48.0], 'Normal': [40.0, 52.0, 68.0],
+             'High': [60.0, 74.0, 88.0], 'Peak': [80.0, 92.0, 100.0, 100.0]}
+DEFAULT_THRESH = [(20, 'Very Low'), (40, 'Low'), (62, 'Normal'), (80, 'High'), (101, 'Peak')]
+COLORS = {'Very Low': '#2ca02c', 'Low': '#1f77b4', 'Normal': '#ff7f0e', 'High': '#d62728', 'Peak': '#7f1416'}
+RECOMMEND = {
+    'Very Low': 'Konsumsi sangat rendah (malam/rumah kosong). Tidak perlu tindakan.',
+    'Low': 'Beban dasar (kulkas, perangkat standby). Kondisi aman.',
+    'Normal': 'Aktivitas rumah tangga normal. Beban dalam batas wajar.',
+    'High': 'Beberapa peralatan besar menyala bersamaan. Pantau dan hindari menambah beban.',
+    'Peak': 'Beban puncak. Tunda pemakaian peralatan yang tidak mendesak (mesin cuci, pemanas air, oven).',
+}
 
-def trimf(x, a, b, c):
-    """Triangular membership function: [a, b, c]"""
-    x = np.asarray(x, dtype=np.float64)
-    y = np.zeros_like(x)
-    if b > a:
-        left_mask = (x >= a) & (x <= b)
-        y[left_mask] = (x[left_mask] - a) / (b - a)
-    if c > b:
-        right_mask = (x > b) & (x <= c)
-        y[right_mask] = (c - x[right_mask]) / (c - b)
+
+def trimf(x, p):
+    a, b, c = p
+    x = np.asarray(x, dtype=float); y = np.zeros_like(x)
+    m = (x >= a) & (x <= b) & (b > a); y[m] = (x[m] - a) / (b - a)
+    m = (x > b) & (x <= c) & (c > b); y[m] = (c - x[m]) / (c - b)
     y[x == b] = 1.0
-    return np.clip(y, 0.0, 1.0)
+    return np.clip(y, 0, 1)
 
 
-def trapmf(x, a, b, c, d):
-    """Trapezoidal membership function: [a, b, c, d]"""
-    x = np.asarray(x, dtype=np.float64)
-    y = np.zeros_like(x)
-    if b > a:
-        left_mask = (x >= a) & (x < b)
-        y[left_mask] = (x[left_mask] - a) / (b - a)
-    plat_mask = (x >= b) & (x <= c)
-    y[plat_mask] = 1.0
-    if d > c:
-        right_mask = (x > c) & (x <= d)
-        y[right_mask] = (d - x[right_mask]) / (d - c)
-    return np.clip(y, 0.0, 1.0)
+def trapmf(x, p):
+    a, b, c, d = p
+    x = np.asarray(x, dtype=float); y = np.zeros_like(x)
+    m = (x >= a) & (x < b) & (b > a); y[m] = (x[m] - a) / (b - a)
+    y[(x >= b) & (x <= c)] = 1.0
+    m = (x > c) & (x <= d) & (d > c); y[m] = (d - x[m]) / (d - c)
+    return np.clip(y, 0, 1)
 
 
-def mf_eval(spec, x):
-    return trimf(x, *spec[1:]) if spec[0] == 'tri' else trapmf(x, *spec[1:])
+def mf(x, p):
+    return trimf(x, p) if len(p) == 3 else trapmf(x, p)
 
 
 class MamdaniFuzzyLoadSystem:
-    """
-    Sistem Inferensi Fuzzy Mamdani (v2) untuk Penentuan Status Beban Listrik Rumah Tangga.
-    """
+    STATUS = LEVELS
+    STATUS_COLOR = COLORS
 
-    STATUS = ['Very Low', 'Low', 'Normal', 'High', 'Peak']
-    DELTA = ['Decreasing', 'Steady', 'Increasing']
+    def __init__(self, use_delta=True, config_path='models/fuzzy_config.json'):
+        self.use_delta = use_delta
+        self.MF_P, self.MF_D, self.MF_O = dict(DEFAULT_P), dict(DEFAULT_D), dict(DEFAULT_O)
+        self.THRESH, self.RECOMMEND = list(DEFAULT_THRESH), dict(RECOMMEND)
+        p = Path(config_path)
+        if p.exists():
+            try:
+                cfg = json.loads(p.read_text(encoding='utf-8'))
+                self.MF_P = cfg['inputs']['power_kw']['categories']
+                self.MF_D = cfg['inputs']['delta_kw']['categories']
+                out = cfg['output']['demand_status']
+                self.MF_O = out.get('categories', self.MF_O)
+                self.THRESH = [tuple(t) for t in out.get('thresholds', self.THRESH)]
+                self.RECOMMEND = out.get('recommendations', self.RECOMMEND)
+            except (KeyError, ValueError, TypeError):
+                pass   # file lain/format lama -> pakai nilai default notebook
+        self.p_universe = np.linspace(0, 7, 701)
+        self.delta_universe = np.linspace(-2, 2, 401)
+        self.out_universe = np.linspace(0, 100, 1001)
+        self.out_curves = {k: mf(self.out_universe, v) for k, v in self.MF_O.items()}
+        self.rules = []
+        for i, lv in enumerate(LEVELS):
+            self.rules += [(lv, 'Decreasing', LEVELS[max(i - 1, 0)]), (lv, 'Steady', lv),
+                           (lv, 'Increasing', LEVELS[min(i + 1, 4)])]
 
-    STATUS_COLOR = {
-        'Very Low': '#10b981',  # Emerald Green
-        'Low': '#3b82f6',       # Blue
-        'Normal': '#f59e0b',    # Amber
-        'High': '#ef4444',      # Red
-        'Peak': '#881337'       # Dark Red / Maroon
-    }
+    def classify(self, score):
+        return next(s for t, s in self.THRESH if score < t)
 
-    RECOMMEND = {
-        'Very Low': 'Beban sangat rendah (rumah kosong/malam). Tidak perlu tindakan operasional.',
-        'Low': 'Beban dasar aktif (perangkat standby/kulkas). Kondisi kapasitas sistem aman.',
-        'Normal': 'Aktivitas rumah tangga normal. Profil beban dalam batas wajar sistem tenaga.',
-        'High': 'Pemakaian intensif. Pertimbangkan menggeser operasional alat berdaya besar (mesin cuci/water heater).',
-        'Peak': 'PERINGATAN: Beban mendekati kapasitas kontrak daya maksimum / trip MCB. Tunda pemakaian alat berat.'
-    }
+    def evaluate(self, power_kw, delta_kw):
+        P = float(np.clip(power_kw, 0, 7)); D = float(np.clip(delta_kw, -2, 2)) if self.use_delta else 0.0
+        mp = {k: float(mf([P], v)[0]) for k, v in self.MF_P.items()}
+        md = ({k: float(mf([D], v)[0]) for k, v in self.MF_D.items()} if self.use_delta
+              else {'Decreasing': 0.0, 'Steady': 1.0, 'Increasing': 0.0})
+        agg, fired = np.zeros_like(self.out_universe), []
+        for pc, dc, oc in self.rules:
+            w = min(mp[pc], md[dc])
+            if w > 0:
+                agg = np.maximum(agg, np.minimum(w, self.out_curves[oc]))
+                fired.append({'rule': f'IF P is {pc} AND ΔP is {dc} THEN Status is {oc}', 'weight': round(w, 4)})
+        score = 50.0 if agg.sum() == 0 else float((self.out_universe * agg).sum() / agg.sum())
+        status = self.classify(score)
+        return {'power_kw': round(P, 4), 'delta_kw': round(D, 4), 'fuzzy_score': round(score, 2),
+                'demand_status': status, 'color': COLORS[status], 'recommendation': self.RECOMMEND.get(status, RECOMMEND[status]),
+                'membership_P': mp, 'membership_dP': md, 'aggregated': agg,
+                'active_rules': sorted(fired, key=lambda r: -r['weight'])}
 
-    RULES_DICT = {
-        ('Very Low', 'Decreasing'): 'Very Low',
-        ('Very Low', 'Steady'):     'Very Low',
-        ('Very Low', 'Increasing'): 'Low',
-        ('Low',      'Decreasing'): 'Very Low',
-        ('Low',      'Steady'):     'Low',
-        ('Low',      'Increasing'): 'Normal',
-        ('Normal',   'Decreasing'): 'Low',
-        ('Normal',   'Steady'):     'Normal',
-        ('Normal',   'Increasing'): 'High',
-        ('High',     'Decreasing'): 'Normal',
-        ('High',     'Steady'):     'High',
-        ('High',     'Increasing'): 'Peak',
-        ('Peak',     'Decreasing'): 'High',
-        ('Peak',     'Steady'):     'Peak',
-        ('Peak',     'Increasing'): 'Peak'
-    }
-
-    def __init__(self, quantiles_p=None, delta_scale=0.585, umax=7.0, dmax=5.0):
-        # 1. Parameter Kuantil Empiris Dataset Pelatihan (v2)
-        if quantiles_p is None:
-            c = [0.261, 0.402, 1.139, 2.030, 2.942]
-        else:
-            c = quantiles_p
-
-        dl = float(delta_scale)
-        self.umax = float(umax)
-        self.dmax = float(dmax)
-        self.quantiles_p = c
-        self.delta_scale = dl
-
-        # Semesta Pembicaraan
-        self.p_universe = np.linspace(0.0, self.umax, 701)
-        self.delta_universe = np.linspace(-self.dmax, self.dmax, 501)
-        self.out_universe = np.linspace(0.0, 100.0, 1001)
-
-        # 2. Definisi Parameter Membership Function
-        self.p_mf_spec = {
-            'Very Low': ['trap', 0.0, 0.0, c[0], c[1]],
-            'Low':      ['tri',  c[0], c[1], c[2]],
-            'Normal':   ['tri',  c[1], c[2], c[3]],
-            'High':     ['tri',  c[2], c[3], c[4]],
-            'Peak':     ['trap', c[3], c[4], self.umax, self.umax]
-        }
-
-        self.d_mf_spec = {
-            'Decreasing': ['trap', -self.dmax, -self.dmax, -dl, 0.0],
-            'Steady':     ['tri',  -dl, 0.0, dl],
-            'Increasing': ['trap', 0.0, dl, self.dmax, self.dmax]
-        }
-
-        self.out_mf_spec = {
-            'Very Low': ['trap', 0.0, 0.0, 10.0, 30.0],
-            'Low':      ['tri',  10.0, 30.0, 50.0],
-            'Normal':   ['tri',  30.0, 50.0, 70.0],
-            'High':     ['tri',  50.0, 70.0, 90.0],
-            'Peak':     ['trap', 70.0, 90.0, 100.0, 100.0]
-        }
-
-        # Lambda accessors untuk backward compatibility
-        self.mf_p = {k: (lambda s: lambda x: mf_eval(s, x))(spec) for k, spec in self.p_mf_spec.items()}
-        self.mf_delta = {k: (lambda s: lambda x: mf_eval(s, x))(spec) for k, spec in self.d_mf_spec.items()}
-        self.mf_out = {k: (lambda s: lambda x: mf_eval(s, x))(spec) for k, spec in self.out_mf_spec.items()}
-
-        self.rules = [(pc, dc, oc) for (pc, dc), oc in self.RULES_DICT.items()]
-        self.mu_out = {k: mf_eval(v, self.out_universe) for k, v in self.out_mf_spec.items()}
-
-    def evaluate(self, power_kw: float, delta_kw: float) -> dict:
-        """
-        Evaluasi inferensi Mamdani lengkap dengan defuzzifikasi Centroid.
-        """
-        p_val = float(np.clip(power_kw, 0.0, self.umax))
-        d_val = float(np.clip(delta_kw, -self.dmax, self.dmax))
-
-        # 1. Fuzzifikasi
-        deg_p = {k: float(mf_eval(v, p_val)) for k, v in self.p_mf_spec.items()}
-        deg_delta = {k: float(mf_eval(v, d_val)) for k, v in self.d_mf_spec.items()}
-
-        # 2. Implikasi & Agregasi
-        aggregated = np.zeros_like(self.out_universe)
-        rule_firings = []
-
-        for (pc, dc), oc in self.RULES_DICT.items():
-            w = min(deg_p[pc], deg_delta[dc])
-            if w > 0.0:
-                clipped = np.minimum(w, self.mu_out[oc])
-                aggregated = np.maximum(aggregated, clipped)
-                rule_firings.append({
-                    'rule': f"IF P is {pc} AND dP is {dc} THEN Status is {oc}",
-                    'weight': round(float(w), 4)
-                })
-
-        # 3. Defuzzifikasi Centroid
-        denom = aggregated.sum()
-        if denom > 0:
-            crisp_score = float((aggregated * self.out_universe).sum() / denom)
-        else:
-            crisp_score = 50.0
-
-        # 4. Status Linguistik berdasarkan Keanggotaan Terbesar pada Skor Defuzzifikasi
-        mu_at_score = [mf_eval(self.out_mf_spec[k], crisp_score) for k in self.STATUS]
-        status_idx = int(np.argmax(mu_at_score))
-        st_label = self.STATUS[status_idx]
-
-        color_badge = self.STATUS_COLOR[st_label]
-        recommendation = self.RECOMMEND[st_label]
-
-        return {
-            'power_kw': round(p_val, 4),
-            'predicted_power_kw': round(p_val, 4),
-            'delta_kw': round(d_val, 4),
-            'load_change_delta_kw': round(d_val, 4),
-            'fuzzy_score': round(crisp_score, 2),
-            'demand_status': st_label,
-            'color': color_badge,
-            'recommendation': recommendation,
-            'active_rules_count': len(rule_firings),
-            'active_rules': sorted(rule_firings, key=lambda x: x['weight'], reverse=True),
-            'rule_firings': sorted(rule_firings, key=lambda x: x['weight'], reverse=True)[:5],
-            'degree_power': {k: round(v, 4) for k, v in deg_p.items()},
-            'degree_delta': {k: round(v, 4) for k, v in deg_delta.items()}
-        }
+    def surface(self, n_p=71, n_d=41):
+        Ps, Ds = np.linspace(0, 7, n_p), np.linspace(-2, 2, n_d)
+        S = np.array([[self.evaluate(p, d)['fuzzy_score'] for p in Ps] for d in Ds])
+        return Ps, Ds, S
