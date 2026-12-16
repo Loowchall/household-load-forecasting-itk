@@ -5,7 +5,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 from src import artifacts as art
-from src.ui import banner, PLOT_LAYOUT, missing
+from src.ui import PLOT_CONFIG, banner, missing, style_fig
 
 
 def lstm_params(n_in, units):
@@ -49,9 +49,9 @@ def render():
             fig = go.Figure()
             fig.add_trace(go.Scatter(x=ep, y=r["loss_history"], mode="lines+markers", name="Training loss", line=dict(color="#8b5cf6", width=2.6)))
             fig.add_trace(go.Scatter(x=ep, y=r["val_loss_history"], mode="lines+markers", name="Validation loss", line=dict(color="#f59e0b", width=2.6, dash="dash")))
-            fig.update_layout(title=f"{art.MODEL_NAMES[key]} · seed {seed} · test RMSE {r['RMSE']:.4f} kW",
-                              xaxis_title="Epoch", yaxis_title="MSE (skala 0-1)", height=420, **PLOT_LAYOUT)
-            st.plotly_chart(fig, use_container_width=True)
+            style_fig(fig, f"{art.MODEL_NAMES[key]} · seed {seed} · test RMSE {r['RMSE']:.4f} kW", height=430, top_margin=85)
+            fig.update_layout(xaxis_title="Epoch", yaxis_title="MSE (skala 0–1)", hovermode="x unified")
+            st.plotly_chart(fig, use_container_width=True, config=PLOT_CONFIG)
     with t3:
         tf_ = art.test_frame()
         if tf_ is None:
@@ -63,16 +63,19 @@ def render():
             c2.metric("Rata-rata residual", f"{res.mean():+.3f} kW")
             c3.metric("Std residual", f"{res.std():.3f} kW")
             fig = make_subplots(rows=1, cols=2, subplot_titles=("Histogram residual (aktual − prediksi)", "Aktual vs prediksi Model D"))
-            fig.add_trace(go.Histogram(x=res, nbinsx=70, marker_color="#8b5cf6"), row=1, col=1)
-            fig.add_trace(go.Scattergl(x=tf_["actual_kw"], y=tf_["pred_D"], mode="markers", marker=dict(size=4, opacity=0.35, color="#06b6d4")), row=1, col=2)
+            fig.add_trace(go.Histogram(x=res, nbinsx=70, marker_color="#8b5cf6", name="Residual"), row=1, col=1)
+            fig.add_trace(go.Scattergl(x=tf_["actual_kw"], y=tf_["pred_D"], mode="markers", name="Sampel test", marker=dict(size=4, opacity=0.35, color="#06b6d4")), row=1, col=2)
             lim = float(max(tf_["actual_kw"].max(), tf_["pred_D"].max()))
             fig.add_shape(type="line", x0=0, y0=0, x1=lim, y1=lim, line=dict(color="#ef4444", dash="dash"), row=1, col=2)
-            fig.update_layout(showlegend=False, height=420, **PLOT_LAYOUT)
-            st.plotly_chart(fig, use_container_width=True)
+            style_fig(fig, "Analisis Residual Model D", height=430, top_margin=80)
+            fig.update_layout(showlegend=False)
+            st.plotly_chart(fig, use_container_width=True, config=PLOT_CONFIG)
+
             hour_mae = (res.abs().groupby(tf_["timestamp"].dt.hour).mean())
-            fig2 = go.Figure(go.Bar(x=hour_mae.index, y=hour_mae.values, marker_color="#ef4444"))
-            fig2.update_layout(title="MAE Model D per jam dalam sehari", xaxis_title="Jam", yaxis_title="MAE (kW)", height=340, **PLOT_LAYOUT)
-            st.plotly_chart(fig2, use_container_width=True)
+            fig2 = go.Figure(go.Bar(x=hour_mae.index, y=hour_mae.values, marker_color="#ef4444", name="MAE per jam"))
+            style_fig(fig2, "MAE Model D per jam dalam sehari", height=340, top_margin=65)
+            fig2.update_layout(xaxis_title="Jam", yaxis_title="MAE (kW)", showlegend=False)
+            st.plotly_chart(fig2, use_container_width=True, config=PLOT_CONFIG)
             ea = art.error_analysis()
             if ea:
                 st.info(f"Korelasi prediksi dengan beban jam yang diprediksi: **{ea['corr_pred_vs_target']:.3f}**; dengan beban jam sebelumnya: "

@@ -3,7 +3,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 from src import artifacts as art
-from src.ui import banner, PLOT_LAYOUT, missing
+from src.ui import PLOT_CONFIG, banner, missing, style_fig
 
 
 def render():
@@ -33,11 +33,12 @@ def render():
             g = list(range(1, len(r["convergence_best_fitness"]) + 1))
             fig.add_trace(go.Scatter(x=g, y=r["convergence_best_fitness"], mode="lines+markers", name=f"best (seed {r['seed']})", line=dict(color=c, width=2.6)))
             fig.add_trace(go.Scatter(x=g, y=r["convergence_mean_fitness"], mode="lines", name=f"mean (seed {r['seed']})", line=dict(color=c, dash="dot")))
-        fig.update_layout(title="Konvergensi fitness GA (best & mean populasi)", xaxis_title="Generasi", yaxis_title="Fitness", height=440, **PLOT_LAYOUT)
-        st.plotly_chart(fig, use_container_width=True)
+        style_fig(fig, "Konvergensi fitness GA (best & mean populasi)", height=460, top_margin=95)
+        fig.update_layout(xaxis_title="Generasi", yaxis_title="Fitness", hovermode="x unified")
+        st.plotly_chart(fig, use_container_width=True, config=PLOT_CONFIG)
         st.caption(f"Populasi {cfg.get('population')}, {cfg.get('generations')} generasi, crossover uniform p={cfg.get('crossover_rate')}, "
                    f"mutasi bit-flip p={cfg.get('mutation_rate', 0):.3f}, tournament k={cfg.get('tournament_k')}, elitisme {cfg.get('elitism')}, "
-                   f"α={cfg.get('complexity_penalty')}. Kromosom yang sama tidak dievaluasi ulang (cache).")
+                   f"α={cfg.get('complexity_penalty')}. Tiga seed ({cfg.get('seeds')}) digunakan untuk menguji stabilitas hasil stokastik GA.")
     with t2:
         freq = sel.get("selection_frequency", {})
         df = pd.DataFrame({"Fitur": sel["all_candidate_features"]})
@@ -45,11 +46,17 @@ def render():
         df["Frekuensi terpilih antar-seed"] = [freq.get(f, None) for f in df["Fitur"]]
         fig = go.Figure(go.Bar(x=df["Frekuensi terpilih antar-seed"], y=df["Fitur"], orientation="h",
                                marker_color=["#10b981" if s.startswith("✓") else "#ef4444" for s in df["Status (seed terbaik)"]]))
-        fig.update_layout(title="Frekuensi fitur terpilih di semua seed (hijau = dipakai Model B/D)", xaxis_title="Frekuensi (0-1)",
-                          height=520, yaxis=dict(autorange="reversed"), **PLOT_LAYOUT)
-        st.plotly_chart(fig, use_container_width=True)
+        style_fig(fig, "Frekuensi fitur terpilih di semua seed (hijau = dipakai Model B/D)", height=520, top_margin=75)
+        fig.update_layout(xaxis_title="Frekuensi (0–1)", yaxis=dict(autorange="reversed"), showlegend=False)
+        st.plotly_chart(fig, use_container_width=True, config=PLOT_CONFIG)
         st.dataframe(df, use_container_width=True, hide_index=True)
         st.markdown("**Kromosom terbaik:** `" + "".join(str(b) for b in sel["best_chromosome"]) + "`")
+        st.info(
+            "💡 **Mengapa `Global_reactive_power` dieliminasi (frekuensi 0,0)?** "
+            "Korelasi linearnya dengan target daya aktif `Global_active_power` lemah (~0,25), dan pada pelanggan rumah tangga yang ditagihkan adalah energi aktif (kWh). "
+            "Selain itu, `Global_intensity` sudah terwakili oleh kombinasi `Global_active_power` (riwayat wajib) dan `Voltage`, sehingga GA menyingkirkan fitur redundan "
+            "untuk menekan penalti kompleksitas α·(fitur/17). Total fitur input Model B & D menjadi **13 fitur terpilih** (dari 17 kandidat; sedangkan Model A & C memakai seluruh 18 fitur termasuk target historis `Global_active_power`)."
+        )
     with t3:
         st.dataframe(tab_runs, use_container_width=True, hide_index=True)
         st.json(cfg)

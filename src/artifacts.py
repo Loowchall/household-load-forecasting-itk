@@ -45,14 +45,47 @@ def dataset_summary():
 
 
 @lru_cache(maxsize=1)
+def raw_first5() -> pd.DataFrame | None:
+    p = DATA / "raw_first5.csv"
+    return pd.read_csv(p) if p.exists() else None
+
+
+@lru_cache(maxsize=1)
+def missing_audit():
+    return _json("missing_audit.json", DATA)
+
+
+@lru_cache(maxsize=1)
 def hourly_clean() -> pd.DataFrame:
-    return pd.read_csv(DATA / "household_hourly_clean.csv", index_col=0, parse_dates=True)
+    df = pd.read_csv(DATA / "household_hourly_clean.csv", index_col=0, parse_dates=True)
+    return df.sort_index()
 
 
 def split_bounds():
     s = dataset_summary()
     n = s.get("total_hourly_rows", len(hourly_clean()))
     return int(n * 0.70), int(n * 0.85), n
+
+
+@lru_cache(maxsize=1)
+def train_quantiles() -> dict:
+    """Kuantil empiris P dan ΔP pada split training (dasar statistik threshold fuzzy)."""
+    df = hourly_clean()
+    i_tr, _, _ = split_bounds()
+    tr = df.iloc[:i_tr]
+    p = tr[TARGET]
+    dp = p.diff().dropna()
+    return {
+        "n_train": int(len(tr)),
+        "p_mean": float(p.mean()),
+        "p_std": float(p.std()),
+        "p_min": float(p.min()),
+        "p_max": float(p.max()),
+        "p_quantiles": {f"P{int(q*100)}": float(v) for q, v in p.quantile([0.10, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99]).items()},
+        "dp_quantiles": {f"P{int(q*100)}": float(v) for q, v in dp.quantile([0.10, 0.25, 0.50, 0.75, 0.90]).items()},
+        "abs_dp_median": float(dp.abs().median()),
+        "abs_dp_p90": float(dp.abs().quantile(0.90)),
+    }
 
 
 @lru_cache(maxsize=1)
